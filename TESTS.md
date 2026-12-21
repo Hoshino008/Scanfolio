@@ -1,5 +1,18 @@
 # 在 Windows 上验证 Scanfolio 2.1.0
 
+## 在线安装器
+
+在在线版或包含 `online.py` 的源码目录运行以下命令。第一条使用临时文件和模拟响应，覆盖清单校验、缓存复用、损坏检测、区间下载、中断切换和校验失败。第二条只读检查本机环境。两者都不会访问外部服务器。
+
+```powershell
+py -3.14 -I -B -X utf8 tests\online_installer.py -v
+.\Install-Online.cmd --check
+```
+
+维护者可用 `tools/index_release.py` 和已发布的原版离线 ZIP 复现 `online.json`。该清单依赖原始 ZIP 的字节布局。更新离线包时应使用新的版本路径，重新核对资源哈希及区间映射，并同步更新下载器常量。
+
+## 完整引擎回归
+
 使用 Windows x64、标准版 CPython 3.14 和完整解压的离线安装包。要同时验证 Harness 的工具注册和进程通信，请安装 Node.js 并确保命令行能找到 `node`。
 
 在含有 `setup.py`、`weights` 和 `wheels` 的目录运行以下命令。

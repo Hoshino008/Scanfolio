@@ -1,4 +1,4 @@
-"""Scanfolio installer. Offline Windows x64, CPython 3.14; never downloads a user's PDF."""
+"""Scanfolio installer for Windows x64, CPython 3.14. Networking is opt-in."""
 
 import argparse
 import hashlib
@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import venv
 import sysconfig
 
@@ -39,57 +40,72 @@ def verify(path, expected):
         return hashlib.file_digest(f, "sha256").hexdigest() == expected
 
 
-def weights():
+def weights(sources=None):
     for name, (_, sha) in MODELS.items():
         dest = HOME / "weights" / name
         if verify(dest, sha):
             print("校验通过", name)
             continue
-        local = BASE / "weights" / name
+        local = sources[name] if sources is not None else BASE / "weights" / name
         if not local.is_file():
             raise FileNotFoundError(f"缺少 weights/{name}，请完整解压新版安装包。")
-        part = dest.with_suffix(".part")
-        shutil.copyfile(local, part)
-        if not verify(part, sha):
-            part.unlink(missing_ok=True)
-            raise ValueError(name + " 校验失败。请重新解压安装包。")
-        os.replace(part, dest)
+        if local == HOME / "cache/installer/weights" / name and sources is not None:
+            if not verify(local, sha):
+                raise ValueError(name + " 校验失败。请重试。")
+            os.replace(local, dest)
+        else:
+            with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as f:
+                part = Path(f.name)
+            try:
+                shutil.copyfile(local, part)
+                if not verify(part, sha):
+                    raise ValueError(name + " 校验失败。请重新解压安装包。")
+                os.replace(part, dest)
+            finally:
+                part.unlink(missing_ok=True)
         print("已复制并校验", name)
 
 
-def install_deps():
+def locked_requirements():
     lock = BASE / "offline-lock.txt"
-    wheels = BASE / "wheels"
     if not verify(
         lock, "cf25e9fba9c44a5e30a2539200d3809c91345477d9d21e572f9d9f0178e7f41f"
     ):
         raise ValueError("依赖清单缺失或损坏。请完整解压安装包。")
+    return lock
+
+
+def install_deps(sources=None):
+    lock = locked_requirements()
+    wheels = BASE / "wheels"
+    pending = []
     for line in lock.read_text(encoding="ascii").splitlines():
         package, sha = line.split(" --hash=sha256:")
         name, version = package.split("==")
         pattern = name.replace("-", "_") + "-" + version + "-*.whl"
-        files = list(wheels.glob(pattern))
+        if sources is None:
+            files = list(wheels.glob(pattern))
+        else:
+            files = [p for p in sources.values() if p.match(pattern)]
+            if not files:
+                continue
         if len(files) != 1 or not verify(files[0], sha):
-            raise ValueError(f"离线依赖 {package} 缺失或损坏。请重新完整解压到新目录。")
+            raise ValueError(f"依赖 {package} 缺失或损坏，请重新运行安装程序。")
+        pending.append(f"{files[0].absolute().as_uri()} --hash=sha256:{sha}")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")}
     env["PIP_CONFIG_FILE"] = os.devnull
     pip = [str(PY), "-I", "-m", "pip", "--isolated", "--disable-pip-version-check"]
-    subprocess.run(
-        pip
-        + [
-            "install",
-            "--no-index",
-            "--no-cache-dir",
-            "--find-links",
-            str(wheels),
-            "--require-hashes",
-            "--only-binary=:all:",
-            "-r",
-            str(lock),
-        ],
-        env=env,
-        check=True,
-    )
+    flags = ["install", "--no-index", "--no-cache-dir", "--require-hashes", "--only-binary=:all:"]
+    if sources is None:
+        subprocess.run(pip + flags + ["--find-links", str(wheels), "-r", str(lock)],
+                       env=env, check=True)
+    elif pending:
+        # Only feed verified local files to pip. Repair broken same-version installs too.
+        with tempfile.TemporaryDirectory(prefix="scanfolio-pip-") as tmp:
+            subset = Path(tmp) / "required.txt"
+            subset.write_text("\n".join(pending) + "\n", encoding="utf-8")
+            subprocess.run(pip + flags + ["--no-deps", "--force-reinstall", "-r", str(subset)],
+                           env=env, check=True)
     subprocess.run(pip + ["check"], env=env, check=True)
 
 
@@ -145,6 +161,9 @@ def cli(args):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--online", action="store_true", help="仅下载缺失或损坏的依赖和模型")
+    ap.add_argument("--check", action="store_true", help="仅检查本地文件，不下载、不安装")
+    ap.add_argument("--download-only", action="store_true", help="仅补齐并缓存缺失文件，不安装")
     ap.add_argument("--profile", default="desktop" if WIN else "web")
     ap.add_argument("--dsh", help="path to the dsh launcher")
     ap.add_argument(
@@ -162,12 +181,19 @@ def main():
     )
     args = ap.parse_args()
     if sys.version_info[:2] != (3, 14) or sysconfig.get_platform() != "win-amd64":
-        raise ValueError("本离线包需要 Windows x64 和 Python 3.14 标准版。")
+        raise ValueError("安装需要 Windows x64 和 Python 3.14 标准版。")
     if sys.implementation.name != "cpython" or sysconfig.get_config_var(
         "Py_GIL_DISABLED"
     ):
         raise ValueError("请选择标准版 CPython，例如 py -3.14，避免使用 3.14t。")
     print("Scanfolio 2.1.0 /", sys.version.split()[0], sys.executable, flush=True)
+    sources = None
+    if args.online or args.check or args.download_only:
+        sys.path.insert(0, str(BASE))
+        from online import prepare
+        if args.check or args.download_only:
+            prepare(BASE, HOME, MODELS, locked_requirements(), check_only=args.check)
+            return
     if not re.fullmatch("[a-zA-Z0-9_.-]+", args.profile) or args.profile.startswith(
         ("-", ".")
     ):
@@ -181,6 +207,8 @@ def main():
         raise ValueError(
             "未找到 DSH。请用 --dsh 指向内置 dsh.cmd 或 dsh，或指定 --engine-only 只安装引擎。"
         )
+    if args.online:
+        sources = prepare(BASE, HOME, MODELS, locked_requirements())
     for k in ["inbox", "books", "weights"]:
         (HOME / k).mkdir(parents=True, exist_ok=True)
     if not PY.is_file():
@@ -198,10 +226,10 @@ def main():
         raise ValueError(
             f"已有虚拟环境是 {target}，需要 Windows x64 Python 3.14 标准版。请退出程序，备份并重命名 {HOME / 'venv'} 后重试，保留 books 和 inbox。"
         )
-    print("[1/4] 校验并安装 34 个本地 Python 包，复用已安装的同版本依赖。", flush=True)
-    install_deps()
+    print("[1/4] 安装并检查 Python 依赖。", flush=True)
+    install_deps(sources)
     print("[2/4] 校验并复制本地模型文件。", flush=True)
-    weights()
+    weights(sources)
     print("[3/4] 安装插件文件并自检。", flush=True)
     for folder in ["engine", "bundle"]:
         shutil.copytree(

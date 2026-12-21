@@ -4,7 +4,7 @@
 
 默认保留人工校对。升级沿用原有设置。**如果原来的 auto_index 已为 true，新任务将自动建库到 ready。** 数学教材建议先保留 false，重点核对行内公式、目录和竖排。工具不接受修改开关、白名单、备份目的地或提交校对内容的参数。
 
-Windows 用户请先等已有任务结束，退出 Harness（包括托盘），在完整解压目录中运行 `Install-Windows.cmd`。保留原来的 .scanfolio、inbox 和 books。安装后运行 `Manage-Windows.cmd` 的菜单 5，或在 PowerShell 运行 `.\Manage-Windows.cmd --doctor`。重新启动 Harness 并新建会话，检查 scan_doctor 返回 2.1.0、scan_queue_status 可调用。菜单检查能发现配置未登记、目录不一致，实际加载仍须在宿主会话确认。
+Windows 用户请先等已有任务结束，退出 Harness（包括托盘），完整解压后运行 `Install-Online.cmd`（在线版）或 `Install-Windows.cmd`（离线版）。保留原来的 .scanfolio、inbox 和 books。安装后运行 `Manage-Windows.cmd` 的菜单 5，或在 PowerShell 运行 `.\Manage-Windows.cmd --doctor`。重新启动 Harness 并新建会话，检查 scan_doctor 返回 2.1.0、scan_queue_status 可调用。菜单检查能发现配置未登记、目录不一致，实际加载仍须在宿主会话确认。
 
 原有 13 个工具继续使用。新工具 scan_queue_status 和更多可选参数无需迁移旧书。旧任务缺失文字模式时继续按原 OCR 流程恢复。重新提交已完成的同一份输入可能复用旧书，需要重新提取文字层时可为指定书使用 fresh=true。新任务的语言和提取模式参与复用判定。未校对的自动成品不会在人工模式下当作校对成品复用。
 
@@ -98,5 +98,5 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 | engine/retrieval.py、review.html | 风险提示、标签、同义词、降级和命中书数 |
 | engine/publication.py、readonly.py | ZIP 回读校验、授权查书和裁片读取 |
 | bundle/index.js、package.json | 工具注册、参数和版本 |
-| setup.py、两个 Windows 启动脚本、engine/manage.py | 离线安装、管理菜单和自检 |
+| setup.py、online.py、Windows 启动脚本、engine/manage.py | 在线及离线安装、管理菜单和自检 |
 | tests/ | Windows 一键回归、模型与进程测试、Node 桥接 |

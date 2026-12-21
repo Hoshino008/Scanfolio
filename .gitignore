@@ -7,6 +7,12 @@
 !/tests/
 !/.gitattributes
 !/.gitignore
+!/Install-Online.cmd
+!/online.json
+!/online.py
+!/tools/
+!/tools/index_release.py
+!/tests/online_installer.py
 !/Install-Windows.cmd
 !/Manage-Windows.cmd
 !/README.md

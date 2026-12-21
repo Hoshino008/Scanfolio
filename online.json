@@ -1,0 +1,289 @@
+{
+  "embed.onnx": {
+    "start": 267419,
+    "packed": 78354952,
+    "size": 118308185
+  },
+  "layout.onnx": {
+    "start": 78622430,
+    "packed": 117758430,
+    "size": 130502049
+  },
+  "tokenizer.json": {
+    "start": 196380922,
+    "packed": 3968019,
+    "size": 17082730
+  },
+  "anyio-4.16.0-py3-none-any.whl": {
+    "start": 200349017,
+    "packed": 134521,
+    "size": 134521,
+    "blake2": "a9167757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a",
+    "record": "anyio-4.16.0.dist-info/RECORD",
+    "tree": "7b02da2dfd199bd07230c988999b700633444c51afd8873467fec1ab0c3f680f"
+  },
+  "certifi-2026.11.20-py3-none-any.whl": {
+    "start": 200483620,
+    "packed": 127913,
+    "size": 127913,
+    "blake2": "6d395eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86",
+    "record": "certifi-2026.11.20.dist-info/RECORD",
+    "tree": "12baad619e8808df941184b0665c9cc4adf0c84d725659dfa4238686ab4a5ca6"
+  },
+  "charset_normalizer-3.5.3-cp314-cp314-win_amd64.whl": {
+    "start": 200611630,
+    "packed": 218705,
+    "size": 218705,
+    "blake2": "a04e0d31216be12c3146dd282b043957805d4dda8806cd7b99c90273d251f0f2",
+    "record": "charset_normalizer-3.5.3.dist-info/RECORD",
+    "tree": "14da28a518e8ac628fd9f493fdc623f4bba75c6e5d3a1525ff670ee4dce8ff75"
+  },
+  "click-8.5.1-py3-none-any.whl": {
+    "start": 200830410,
+    "packed": 126163,
+    "size": 126163,
+    "blake2": "317d164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b",
+    "record": "click-8.5.1.dist-info/RECORD",
+    "tree": "5095529ef8454f23362d838aaf836999aad34dae79912cf926891161236075ff"
+  },
+  "colorama-0.4.6-py2.py3-none-any.whl": {
+    "start": 200956655,
+    "packed": 25335,
+    "size": 25335,
+    "blake2": "d1d63965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221",
+    "record": "colorama-0.4.6.dist-info/RECORD",
+    "tree": "3e6c974b2b8f3c20a72d2ee1521a9354ef5e57a8c21bd7b1c899b5aa50d6d440"
+  },
+  "colorlog-6.12.0-py3-none-any.whl": {
+    "start": 200982069,
+    "packed": 12239,
+    "size": 12239,
+    "blake2": "d4190b6647bf5e331521e55d2b63bfbdc210bd9cd605189273f03614a05f702d",
+    "record": "colorlog-6.12.0.dist-info/RECORD",
+    "tree": "ae71efd0d4a3a50a9c6dc021b195196eacb63906ba0245833d8b82d63ad55c2c"
+  },
+  "filelock-3.32.7-py3-none-any.whl": {
+    "start": 200994387,
+    "packed": 100157,
+    "size": 100157,
+    "blake2": "15df31098c5aeb4d966b553641472bd55fcf5fdfac953549894b8a765ba44e91",
+    "record": "filelock-3.32.7.dist-info/RECORD",
+    "tree": "6a165e3afe487ec5fad6b872245529f13809189d461ef29577eeab4ac4dfb91a"
+  },
+  "flatbuffers-26.12.11-py3-none-any.whl": {
+    "start": 201094628,
+    "packed": 30962,
+    "size": 30962,
+    "blake2": "e67fbcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724",
+    "record": "flatbuffers-26.12.11.dist-info/RECORD",
+    "tree": "76717b9508b2944902ef17c1fd7ae7a0a4be094937c5c5dc0123806c52ec530b"
+  },
+  "fsspec-2026.9.0-py3-none-any.whl": {
+    "start": 201125669,
+    "packed": 221738,
+    "size": 221738,
+    "blake2": "6cc0a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e",
+    "record": "fsspec-2026.9.0.dist-info/RECORD",
+    "tree": "1a1e3abf801133ad03b70b6785f282aad3ea1ef877e8765effa542476f639eed"
+  },
+  "h11-0.16.0-py3-none-any.whl": {
+    "start": 201347481,
+    "packed": 37515,
+    "size": 37515,
+    "blake2": "044b29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1",
+    "record": "h11-0.16.0.dist-info/RECORD",
+    "tree": "524d77f9b98127642e4852996c9618ae5b1ac7a2097bf601cb368fe0133c60c4"
+  },
+  "hf_xet-1.8.2-cp38-abi3-win_amd64.whl": {
+    "start": 201385079,
+    "packed": 4147924,
+    "size": 4147924,
+    "blake2": "1c6a4339ce338aac94277456b0e9fd6dde4c5673fce39980c23c62847777b704",
+    "record": "hf_xet-1.8.2.dist-info/RECORD",
+    "tree": "75b74ddbedc3a41bccf4452ecad31da41d5fd62e143375e6a77c9de19a21dd98"
+  },
+  "httpcore-1.0.9-py3-none-any.whl": {
+    "start": 205533081,
+    "packed": 78784,
+    "size": 78784,
+    "blake2": "7ef5f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d",
+    "record": "httpcore-1.0.9.dist-info/RECORD",
+    "tree": "9311c0e3f9ea84e7171b7615749c57e2a3495b0e15a5f1aa47cb935f7d443000"
+  },
+  "httpx-0.29.0-py3-none-any.whl": {
+    "start": 205611941,
+    "packed": 73532,
+    "size": 73532,
+    "blake2": "82c6dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57",
+    "record": "httpx-0.29.0.dist-info/RECORD",
+    "tree": "4d188e62d11ccfa526c23d9b0342963e3f1c02e429d63cb82664f21f40834afd"
+  },
+  "huggingface_hub-1.33.0-py3-none-any.whl": {
+    "start": 205685559,
+    "packed": 846435,
+    "size": 846435,
+    "blake2": "fc16963096d224b80909432dc16561a615fd33d2d13beef3ce4c63fa25e40867",
+    "record": "huggingface_hub-1.33.0.dist-info/RECORD",
+    "tree": "7d07aa34bb5a2f9dc45837c4009c763acb4b9455886578864c9370116e932395"
+  },
+  "idna-3.22-py3-none-any.whl": {
+    "start": 206532067,
+    "packed": 70668,
+    "size": 70668,
+    "blake2": "30a7caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb",
+    "record": "idna-3.22.dist-info/RECORD",
+    "tree": "2a4de1bd73007a43dbb5ce29f3bc3e54e155862b159cead1b639b5a06f397702"
+  },
+  "numpy-2.4.6-cp314-cp314-win_amd64.whl": {
+    "start": 206602819,
+    "packed": 12450334,
+    "size": 12450334,
+    "blake2": "dfac46de6dda46478f7942f839e094970be2d4a861e005c4b3bf07c92e291a09",
+    "record": "numpy-2.4.6.dist-info/RECORD",
+    "tree": "e1f51df376da53ed716c92a786adc2effb513003bb409392aa87d729f630b5c9"
+  },
+  "omegaconf-2.4.0-py3-none-any.whl": {
+    "start": 219053232,
+    "packed": 254152,
+    "size": 254152,
+    "blake2": "4fbd0d9f8247b0819385213d09564eda5c52d3673313c2414d51f72883ec24cd",
+    "record": "omegaconf-2.4.0.dist-info/RECORD",
+    "tree": "4d81f29b823368e617082d77956af1a39e9df44a1cfe8328a2abb2f89773ff9f"
+  },
+  "onnxruntime-1.32.0-cp314-cp314-win_amd64.whl": {
+    "start": 219307475,
+    "packed": 17123630,
+    "size": 17123630,
+    "blake2": "da50bcc038601b4c044f07925ac11dc04e8ad4bbea87db9b4b3a2ac0823c6ddb",
+    "record": "onnxruntime-1.32.0.dist-info/RECORD",
+    "tree": "508ae5ce0fa3799caab975349ceb511d47d0defc042b9bb10303c6619206b84e"
+  },
+  "opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl": {
+    "start": 236431207,
+    "packed": 47789463,
+    "size": 47789463,
+    "blake2": "26d1a52c8d8e1cecf86725930170dfba1c7c1f59674ac8f131e96583aa41433d",
+    "record": "opencv_python_headless-5.1.0.95.dist-info/RECORD",
+    "tree": "f38f036eb2fecf22a5000c9cfa1a76358d22250aff9e7bbe6c3131f1162275d8"
+  },
+  "packaging-26.4-py3-none-any.whl": {
+    "start": 284220748,
+    "packed": 140049,
+    "size": 140049,
+    "blake2": "ba7b5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56",
+    "record": "packaging-26.4.dist-info/RECORD",
+    "tree": "bcb69853c0ec1c6fd827b899cc51f0686f37aecbdac1a0a87c1f77e1914eff84"
+  },
+  "pillow-13.0.0-cp314-cp314-win_amd64.whl": {
+    "start": 284360883,
+    "packed": 7281830,
+    "size": 7281830,
+    "blake2": "50e27ad17747517e4c813dca78257d6bb593466f8231baf1384bc98d92745edb",
+    "record": "pillow-13.0.0.dist-info/RECORD",
+    "tree": "cf45fbeccdeb03c65a30d70a0a362513fc0086d73723683a7cb7cdf1cdd1caa8"
+  },
+  "protobuf-7.37.1-cp310-abi3-win_amd64.whl": {
+    "start": 291642800,
+    "packed": 473735,
+    "size": 473735,
+    "blake2": "4258ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11",
+    "record": "protobuf-7.37.1.dist-info/RECORD",
+    "tree": "3db9eba25109da89a84ed09a85a213fe575056c2bdcead04fb2ec69c8be43532"
+  },
+  "pyclipper-1.4.0-cp314-cp314-win_amd64.whl": {
+    "start": 292116623,
+    "packed": 106782,
+    "size": 106782,
+    "blake2": "e3d77f4354e69f10a917e5c7d5d72a499ef2e10945312f5e72c414a0a08d2ae4",
+    "record": "pyclipper-1.4.0.dist-info/RECORD",
+    "tree": "5be6266c552d119f9f0341115eac6a461a33a3c3d7e5e258ec8ea03f2e8bf50c"
+  },
+  "pymupdf-1.28.2-cp310-abi3-win_amd64.whl": {
+    "start": 292223491,
+    "packed": 19826532,
+    "size": 19826532,
+    "blake2": "4a61d563bbccba262f9dd6d2d35ccb72593648184d886188efb12d9ce8f34dd6",
+    "record": "pymupdf-1.28.2.dist-info/RECORD",
+    "tree": "6bf32a3c01f7d2ef2f258da4939c0c797a142424671dedce01be2d6f7a504534"
+  },
+  "pyyaml-6.0.5-cp314-cp314-win_amd64.whl": {
+    "start": 312050108,
+    "packed": 158137,
+    "size": 158137,
+    "blake2": "f5a66228daf3b34fcc1a168870ccb88caa62eebf29b526970da7ec22ed2571c7",
+    "record": "pyyaml-6.0.5.dist-info/RECORD",
+    "tree": "878545697f2bde0a2257164cf8648c59cb12a9ca90bfd88c59660ce289e79495"
+  },
+  "rapidocr-3.10.1-py3-none-any.whl": {
+    "start": 312208324,
+    "packed": 27292350,
+    "size": 27292350,
+    "blake2": "956b9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75",
+    "record": "rapidocr-3.10.1.dist-info/RECORD",
+    "tree": "3d60dd26f3b1204dfa4301b00dab02116b484d6194656851c805c9ebe42c5cea"
+  },
+  "requests-2.34.2-py3-none-any.whl": {
+    "start": 339500753,
+    "packed": 73075,
+    "size": 73075,
+    "blake2": "a0f4c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a",
+    "record": "requests-2.34.2.dist-info/RECORD",
+    "tree": "0653121927f1ef9879a6f91d41eb200def9473260757ba5216494b05cbc19b34"
+  },
+  "shapely-2.2.0-cp314-cp314-win_amd64.whl": {
+    "start": 339573914,
+    "packed": 1843568,
+    "size": 1843568,
+    "blake2": "0ac1b3acc1c764dff7e47485dd47fc7ff5fdc230257f02006fec049bf2b9449c",
+    "record": "shapely-2.2.0.dist-info/RECORD",
+    "tree": "7f0a1192e78b0a0c29a7143daf20d356f8a1a2aed5c3059d32f70ac150c4348f"
+  },
+  "six-1.17.0-py2.py3-none-any.whl": {
+    "start": 341417560,
+    "packed": 11050,
+    "size": 11050,
+    "blake2": "b7ce149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e",
+    "record": "six-1.17.0.dist-info/RECORD",
+    "tree": "f6d0cd31cdfbd40deb3cdf95d187ca755b9a1b039889b0455328a04dfc6f58c0"
+  },
+  "tokenizers-0.22.2-cp39-abi3-win_amd64.whl": {
+    "start": 341428698,
+    "packed": 2747786,
+    "size": 2747786,
+    "blake2": "65710670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7",
+    "record": "tokenizers-0.22.2.dist-info/RECORD",
+    "tree": "ec1b0a679f18f80d416c7ab8b9cf42713d69658d576318221adadbff1cd52707"
+  },
+  "tqdm-4.70.2-py3-none-any.whl": {
+    "start": 344176559,
+    "packed": 80326,
+    "size": 80326,
+    "blake2": "623b1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9",
+    "record": "tqdm-4.70.2.dist-info/RECORD",
+    "tree": "4241eabfe32a8bfaf23ffbe2241a4c119582c2372378d787c7d3ea565ac4ded3"
+  },
+  "typing_extensions-4.16.0-py3-none-any.whl": {
+    "start": 344256973,
+    "packed": 45571,
+    "size": 45571,
+    "blake2": "49d3b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80",
+    "record": "typing_extensions-4.16.0.dist-info/RECORD",
+    "tree": "0ffa3c667fcba4be99196ae5eb8367df0d1e18781fd4b192d86669f77629ec55"
+  },
+  "urllib3-2.8.1-py3-none-any.whl": {
+    "start": 344302621,
+    "packed": 137362,
+    "size": 137362,
+    "blake2": "2a6c4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743",
+    "record": "urllib3-2.8.1.dist-info/RECORD",
+    "tree": "640a0107fc72965873f24ef14afe88c9cea1ace468a434f945adc501e476eb8b"
+  },
+  "usearch-2.26.6-cp314-cp314-win_amd64.whl": {
+    "start": 344440070,
+    "packed": 357943,
+    "size": 357943,
+    "blake2": "cf65ceb53bd7ca5557b90322459a157e9b1b0e7fbee6c884ec527fc968683528",
+    "record": "usearch-2.26.6.dist-info/RECORD",
+    "tree": "63be3c60a88023824ad162cc54bbde55679ea103d4413192188aae8a2e9be363"
+  }
+}
