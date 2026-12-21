@@ -1,0 +1,23 @@
+# 在 Windows 上验证 Scanfolio 2.1.0
+
+使用 Windows x64、标准版 CPython 3.14 和完整解压的离线安装包。要同时验证 Harness 的工具注册和进程通信，请安装 Node.js 并确保命令行能找到 `node`。
+
+在含有 `setup.py`、`weights` 和 `wheels` 的目录运行以下命令。
+
+```powershell
+py -3.14 -I -X utf8 tests\windows.py
+```
+
+脚本创建临时目录，使用独立的 `SCANFOLIO_HOME`。它会安装依赖、校验模型、运行管理器诊断和回归测试，退出时清理临时书库。无需注册到正在使用的 Harness 配置。
+
+| 测试 | 检查项目 |
+| --- | --- |
+| `tests/check.py` | 模型初始化、遮罩、向量维数、路径边界 |
+| `tests/bundle.mjs` | 模拟宿主注册 14 个工具，使用真实 Python 子进程核对版本、队列、过滤和异常返回 |
+| `tests/demo.py` | 用自制的三页扫描样本验证重复页去除、校对、图式裁片、书页重排、标签与搜索 |
+| `tests/recovery.py` | 中断恢复、缓存复用、批处理和备份校验 |
+| `tests/v21.py` | 文字层、OCR 回退、目录限制、自动流程、告警和只读接口 |
+
+最后一行应为 `PASS Windows isolated regression`。如果看到 `SKIP Node bridge test`，说明没有运行 Node.js 桥接测试。
+
+测试使用合成页面和随附的 `examples/demo.pdf`。样本构造代码见 `tests/fixture.py`。这些测试无法覆盖所有扫描质量、复杂排版和硬件环境。实际安装后，请在新的 Harness 会话中调用 `scan_doctor` 和 `scan_queue_status`，再开始处理自己的文件。

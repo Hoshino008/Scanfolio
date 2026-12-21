@@ -1,0 +1,168 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校对扫描书页 · Scanfolio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#213842;background:#e9eeed}
+header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:13px 24px;background:#133735;color:white}
+header strong{font:600 22px Georgia;color:#c4efda;letter-spacing:.6px}header span{opacity:.87}#count{margin-left:auto}
+button,select{background:white;color:#254544;border:1px solid #cddbd7;border-radius:7px;padding:7px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:#197b6a;background:#eaf8ef}button:disabled{opacity:.45;cursor:default}
+button.primary{background:#146b5d;color:white;border-color:transparent}header button{background:#bef0d2}
+main{display:grid;grid-template-columns:215px minmax(320px,1fr) 268px;gap:22px;padding:20px;max-width:1550px;margin:auto}
+aside,section{min-width:0}aside{align-self:start;background:#fff;border-radius:12px;padding:16px;position:sticky;top:12px;max-height:94vh;overflow:auto}
+h3{font-size:16px;margin:0 0 8px}p{color:#58706f;margin:7px 0 14px;font-size:13px}
+hr{border:0;border-top:1px solid #e2eae6;margin:16px 0}.pages button,.blocks button{width:100%;display:flex;justify-content:space-between;align-items:center;margin:4px 0;border:1px solid transparent;text-align:left}
+.pages button.active,.blocks button.active,button.active{background:#e6f4ee;border-color:#699b88}
+.omit{text-decoration:line-through;color:#9ba3a1}nav{margin-bottom:12px;justify-content:center}#source{font-weight:600;overflow-wrap:anywhere}
+#sheet{display:block;width:100%;background:white;box-shadow:0 4px 18px #20383213;touch-action:none;cursor:crosshair}
+[data-kind]{border-left:4px solid var(--tone)!important}.blocks{max-height:28vh;overflow:auto;margin-bottom:10px}
+#tips,#msg{color:#905319;overflow-wrap:anywhere}#mark{margin-top:12px;width:100%}#msg{font-size:13px}
+@media(max-width:930px){main{grid-template-columns:minmax(0,1fr) 238px;gap:10px;padding:10px}.left{grid-column:1/-1;position:static}.pages{display:flex;overflow:auto}.pages button{min-width:135px}.left p{margin-bottom:4px}}
+@media(max-width:620px){main{display:flex;flex-direction:column}aside{width:100%;position:static;max-height:none}header{padding:10px}.blocks{max-height:135px}#count{margin:0}}
+</style>
+<header><strong>Scanfolio</strong><span>扫描页校对</span><span id="count"></span><button id="draft">保存草稿</button><button id="save">导出校对结果</button></header>
+<main>
+<aside class="left"><h3>书页顺序</h3><p id="stats"></p><div class="row"><button id="up">前移</button><button id="down">后移</button><button id="remove">略过</button></div><hr><div class="pages" id="pages"></div></aside>
+<section><nav><button id="prev">上一页</button><span id="source"></span><button id="next">下一页</button><button id="view">看原图</button></nav>
+<canvas id="sheet"></canvas></section>
+<aside><h3>区域与阅读顺序</h3><p>仅绿色区域识别文字。橙色公式和蓝色图片会先遮白，重叠时也受保护。检查行内公式，漏框可直接拖画。</p>
+<p id="risks" style="color:#8b4318;background:#fff4dd;padding:8px;border-radius:6px" hidden></p>
+<div class="row" id="modes"></div><p id="tips"></p>
+<div class="blocks" id="blocks"></div>
+<div class="row"><button id="earlier">上移</button><button id="later">下移</button><button id="del">删框</button></div>
+<div class="row" style="margin-top:8px"><select id="kind"><option value="text">正文</option><option value="formula">公式</option><option value="image">图片</option></select><button id="change">修改类别</button></div>
+<hr><label for="labels">本页检索标签（可选）</label>
+<input id="labels" style="width:100%;padding:7px" placeholder="SVD, 定理 2.3, (3.12)" maxlength="500">
+<p>用逗号分开，只填短术语、定理或公式编号。标签不进入向量，勿填写公式本体。</p>
+<div class="row"><button id="reset">恢复本页</button><button id="load">读入草稿</button><input type="file" id="file" accept=".json" hidden></div>
+<button id="mark" class="primary">确认本页并继续</button><p id="msg" role="status"></p>
+<p>草稿可断点续校。全部确认后导出 JSON，放到本 HTML 所在目录，再让模型继续建库。浏览器不会自动写回此目录。</p></aside>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),data=JSON.parse($('data').textContent),canvas=$('sheet'),g=canvas.getContext('2d')
+const labels={select:'选框',formula:'公式',image:'图片',text:'正文'},colors={text:'#087b55',formula:'#c36213',image:'#2864bc'}
+let pages=structuredClone(data.pages),i=0,sel=-1,mode='select',raw=false,im=null,start=null,drag=null
+const cur=()=>pages[i], tell=s=>$('msg').textContent=s
+function btn(parent,text,run,active=false,kind=''){
+ const b=document.createElement('button');b.textContent=text;b.onclick=run
+ if(kind){b.dataset.kind=kind;b.style.setProperty('--tone',colors[kind])}
+ if(active)b.className='active';$(parent).append(b);return b
+}
+function box(b,j){
+ let [x,y,r,t]=b.box,c=colors[b.kind],line=Math.max(2,canvas.width/600)
+ g.fillStyle=c+'19';g.fillRect(x,y,r-x,t-y);g.strokeStyle=c;g.lineWidth=sel===j?line*3:line;g.strokeRect(x,y,r-x,t-y)
+ const s=Math.max(16,canvas.width/43)
+ g.fillStyle=c;g.fillRect(x,Math.max(0,y-s),s*1.45,s);g.fillStyle='white';g.font='bold '+s*.74+'px sans-serif'
+ g.fillText(String(j+1),x+3,Math.max(s,y)-s*.20)
+}
+function paint(){
+ if(!im)return
+ g.drawImage(im,0,0,canvas.width,canvas.height)
+ if(!raw){cur().blocks.forEach(box);if(drag)box(drag,cur().blocks.length)}
+}
+function go(n){
+ if(!pages[n])return
+ i=n;sel=-1;im=start=drag=null;raw=false;tell('');mode='select'
+ const p=cur(),v=new Image();canvas.width=p.size[0];canvas.height=p.size[1]
+ v.onload=()=>{if(p===cur()){im=v;paint()}};v.onerror=()=>tell('预览丢失。请在任务目录中打开此文件。')
+ $('labels').value=(p.labels||[]).join(', ')
+ v.src=p.preview;render()
+}
+function render(){
+ const p=cur(),kept=pages.filter(x=>!x.omit),left=kept.filter(x=>!x.confirmed)
+ $('count').textContent='已确认 '+(kept.length-left.length)+' / '+kept.length+' 页'
+ $('stats').textContent='去除完全重复 '+data.duplicates.length+' 项 · 疑似重复 '+data.near.length+' 页'
+ $('source').textContent=p.source+' · 原第 '+p.original+' 页'
+ $('remove').textContent=p.omit?'恢复':'略过';$('view').textContent=raw?'显示区域':'看原图'
+ $('mark').disabled=!!p.omit;$('prev').disabled=$('up').disabled=i===0;$('next').disabled=$('down').disabled=i===pages.length-1
+ $('pages').replaceChildren()
+ pages.forEach((v,n)=>{
+  const b=btn('pages',(n+1)+'  /  原 '+v.original+' 页  '+(v.omit?'略过':v.confirmed?'✓':'·'),()=>go(n),i===n)
+  if(v.omit)b.classList.add('omit')
+  if(v.warnings?.length)b.textContent+=' ⚠'
+  b.title=[v.source+' / '+v.id,...(v.warnings||[])].join('\n')
+ })
+ const active=$('pages').querySelector('.active')
+ if(active)active.scrollIntoView({block:'nearest',inline:'nearest'})
+ const near=data.near.find(x=>x.id===p.id)
+ $('risks').hidden=!p.warnings?.length
+ $('risks').textContent=(p.warnings||[]).join('。')
+ $('tips').textContent=(near?'与第 '+(1+pages.findIndex(x=>x.id===near.similar_to))+' 页相似，请核对。':'')+(mode==='select'?'点选区域可改类别或顺序。':'拖动方框添加'+labels[mode]+'。')
+ $('modes').replaceChildren()
+ for(const m in labels)btn('modes',labels[m],()=>{mode=m;raw=false;render()},mode===m,m==='select'?'':m)
+ $('blocks').replaceChildren()
+ p.blocks.forEach((b,n)=>btn('blocks',(n+1)+'　'+labels[b.kind]+(b.score?'　'+Math.round(b.score*100)+'%':''),()=>{sel=n;raw=false;render()},n===sel,b.kind))
+ if(sel>=0)$('kind').value=p.blocks[sel].kind
+ for(const key of ['earlier','later','del','change'])$(key).disabled=sel<0
+ paint()
+}
+function edited(){cur().confirmed=false;tell('已修改，请核对后确认。');render()}
+function swap(arr,j,n){if(n<0||n>=arr.length)return false;[arr[j],arr[n]]=[arr[n],arr[j]];return true}
+for(const [key,delta] of [['up',-1],['down',1]])$(key).onclick=()=>{if(swap(pages,i,i+delta))go(i+delta)}
+for(const [key,delta] of [['earlier',-1],['later',1]])$(key).onclick=()=>{if(sel>=0&&swap(cur().blocks,sel,sel+delta)){sel+=delta;edited()}}
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1)
+$('remove').onclick=()=>{cur().omit=!cur().omit;edited()}
+$('view').onclick=()=>{raw=!raw;render()}
+$('del').onclick=()=>{if(sel>=0){cur().blocks.splice(sel,1);sel=-1;edited()}}
+$('change').onclick=()=>{if(sel>=0){const b=cur().blocks[sel];b.kind=$('kind').value;delete b.score;edited()}}
+$('labels').oninput=()=>{cur().labels=$('labels').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);edited()}
+function labelsValid(p){
+ const list=p.labels||[]
+ return Array.isArray(list)&&list.length<=20&&list.every(s=>typeof s==='string'&&/^(?:[A-Za-z]{2,12}|(?:Theorem|Definition|Lemma|定理|定义|引理)\s*\d+(?:\.\d+){0,4}|\(\d+(?:\.\d+){0,4}\))$/i.test(s))
+}
+$('reset').onclick=()=>{cur().blocks=structuredClone(data.pages.find(p=>p.id===cur().id).blocks);cur().labels=[];$('labels').value='';sel=-1;edited()}
+$('mark').onclick=()=>{if(!labelsValid(cur()))return tell('每页最多 20 项，支持英文短术语、定理 2.3、Theorem 2.3、(3.12) 等编号。')
+ cur().confirmed=true;let next=pages.findIndex((p,k)=>k>i&&!p.confirmed&&!p.omit)
+ if(next<0)next=pages.findIndex(p=>!p.confirmed&&!p.omit)
+ if(next>=0)go(next);else{render();tell('已完成，请导出校对结果。')}}
+function pos(e){
+ const r=canvas.getBoundingClientRect()
+ return [Math.round(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*canvas.width),Math.round(Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))*canvas.height)]
+}
+canvas.onpointerdown=e=>{
+ if(raw||!im)return
+ const [x,y]=pos(e)
+ if(mode==='select'){
+  let area=Infinity;sel=-1
+  cur().blocks.forEach(({box:[l,u,r,b]},n)=>{if(x>=l&&x<=r&&y>=u&&y<=b&&(r-l)*(b-u)<area){sel=n;area=(r-l)*(b-u)}})
+  render();return
+ }
+ canvas.setPointerCapture(e.pointerId);start=[x,y]
+}
+canvas.onpointermove=e=>{
+ if(!start)return
+ const [x,y]=pos(e),[l,t]=start
+ drag={kind:mode,box:[Math.min(x,l),Math.min(y,t),Math.max(x,l),Math.max(y,t)]};paint()
+}
+canvas.onpointerup=()=>{
+ if(!start)return
+ start=null
+ if(drag){const [x,y,r,b]=drag.box;if(r-x>=6&&b-y>=6){sel=cur().blocks.push(drag)-1;drag=null;edited()}}
+ drag=null;paint()
+}
+canvas.onpointercancel=()=>{start=drag=null;paint()}
+function download(draft){
+ const list=draft?pages:pages.filter(p=>!p.omit)
+ if(!draft&&(!list.length||list.some(p=>!p.confirmed)))return tell('请先逐页确认，至少保留一页。')
+ const a=document.createElement('a');a.download=(draft?'draft-':'review-')+data.job+'.json'
+ const obj={job:data.job,pages:list.map(({id,blocks,confirmed,omit,labels})=>({id,blocks,confirmed,omit,labels}))}
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);tell(draft?'草稿已导出。':'请将 '+a.download+' 放到 review.html 同目录。')
+}
+$('save').onclick=()=>download(false);$('draft').onclick=()=>download(true)
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ try{
+  const v=JSON.parse(await e.target.files[0].text())
+  if(v.job!==data.job||v.pages.length!==pages.length||new Set(v.pages.map(p=>p.id)).size!==pages.length)throw Error()
+  const next=v.pages.map(b=>{
+   const p=data.pages.find(x=>x.id===b.id)
+   if(!p||!b.blocks.every(t=>Object.hasOwn(colors,t.kind)&&t.box.length===4&&t.box.every(Number.isInteger)))throw Error()
+   if(!labelsValid(b))throw Error()
+   return {...p,blocks:b.blocks,omit:b.omit,confirmed:b.confirmed,labels:b.labels}
+  });pages=next;go(0)
+ }catch{tell('请选择本任务的完整草稿。')}
+}
+go(0)
+</script></html>
