@@ -49,12 +49,33 @@ class OnlineTests(unittest.TestCase):
             return online.prepare(self.base, self.home, {}, None, check)
 
     def test_real_manifest(self):
-        items = online.inventory(setup.BASE, setup.MODELS, setup.locked_requirements())
-        self.assertEqual(37, len(items))
-        self.assertEqual([items], list(online.groups(items)))
+        for minor in (11, 12, 13, 14):
+            with self.subTest(minor=minor):
+                version = f"3.{minor}"
+                lock = setup.locked_requirements(version)
+                self.assertEqual(34, len(lock))
+                items = online.inventory(setup.BASE, setup.MODELS, lock)
+                self.assertEqual(37, len(items))
+                specific = [i.name for i in items if "-cp3" in i.name and "-abi3-" not in i.name]
+                self.assertEqual(8, len(specific))
+                self.assertTrue(all(f"-cp3{minor}-cp3{minor}-" in n for n in specific))
+                groups = list(online.groups(items))
+                self.assertLessEqual(len(groups), 2)
+                self.assertEqual(items, [item for group in groups for item in group])
         (self.base / "online.json").write_text("{}")
         with self.assertRaises(ValueError):
             online.inventory(self.base, setup.MODELS, setup.locked_requirements())
+
+    def test_runtime_selection(self):
+        for v in ("3.11", "3.12", "3.13", "3.14"):
+            self.assertEqual(v, setup.validate_runtime(v, "cpython", "win-amd64", False))
+        for invalid in (("3.10", "cpython", "win-amd64", False),
+                        ("3.15", "cpython", "win-amd64", False),
+                        ("3.13", "cpython", "win-amd64", True),
+                        ("3.12", "cpython", "win32", False),
+                        ("3.11", "pypy", "win-amd64", False)):
+            with self.assertRaises(ValueError):
+                setup.validate_runtime(*invalid)
 
     def test_check_is_read_only(self):
         with patch.object(online, "request") as net:

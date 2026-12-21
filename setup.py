@@ -1,4 +1,4 @@
-"""Scanfolio installer for Windows x64, CPython 3.14. Networking is opt-in."""
+"""Scanfolio installer for Windows x64, CPython 3.11–3.14. Networking is opt-in."""
 
 import argparse
 import hashlib
@@ -66,46 +66,64 @@ def weights(sources=None):
         print("已复制并校验", name)
 
 
-def locked_requirements():
-    lock = BASE / "offline-lock.txt"
-    if not verify(
-        lock, "cf25e9fba9c44a5e30a2539200d3809c91345477d9d21e572f9d9f0178e7f41f"
-    ):
-        raise ValueError("依赖清单缺失或损坏。请完整解压安装包。")
-    return lock
+SUPPORTED = ("3.11", "3.12", "3.13", "3.14")
+LOCK_SHA = "e15304631def793a42bc16c4ce0b9457575acc2c45626c7434be0a7713f1c0af"
 
 
-def install_deps(sources=None):
-    lock = locked_requirements()
-    wheels = BASE / "wheels"
+def validate_runtime(version, implementation, platform, free_threaded):
+    if (version not in SUPPORTED or implementation != "cpython"
+            or platform != "win-amd64" or free_threaded):
+        raise ValueError("需要 Windows x64 标准版 CPython 3.11–3.14，不支持自由线程版。")
+    return version
+
+
+def venv_version():
+    probe = (
+        "import sys,sysconfig,json; print(json.dumps(["
+        "str(sys.version_info.major)+'.'+str(sys.version_info.minor),"
+        "sys.implementation.name,sysconfig.get_platform(),"
+        "bool(sysconfig.get_config_var('Py_GIL_DISABLED'))]))"
+    )
+    try:
+        out = subprocess.check_output([str(PY), "-I", "-B", "-c", probe], text=True)
+        return validate_runtime(*json.loads(out))
+    except (OSError, subprocess.CalledProcessError, ValueError, TypeError) as exc:
+        raise ValueError(
+            f"旧虚拟环境不可用。请先退出 Harness，备份并重命名 {HOME / 'venv'} 后重试，"
+            "保留 books 和 inbox。"
+        ) from exc
+
+
+def locked_requirements(version=None):
+    version = version or f"{sys.version_info.major}.{sys.version_info.minor}"
+    data = (BASE / "wheels-lock.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != LOCK_SHA:
+        raise ValueError("依赖清单损坏，请重新解压安装包。")
+    pins = json.loads(data)
+    return {**pins["common"], **pins[version]}
+
+
+def install_deps(pins, sources=None):
     pending = []
-    for line in lock.read_text(encoding="ascii").splitlines():
-        package, sha = line.split(" --hash=sha256:")
-        name, version = package.split("==")
-        pattern = name.replace("-", "_") + "-" + version + "-*.whl"
-        if sources is None:
-            files = list(wheels.glob(pattern))
-        else:
-            files = [p for p in sources.values() if p.match(pattern)]
-            if not files:
-                continue
-        if len(files) != 1 or not verify(files[0], sha):
-            raise ValueError(f"依赖 {package} 缺失或损坏，请重新运行安装程序。")
-        pending.append(f"{files[0].absolute().as_uri()} --hash=sha256:{sha}")
+    for name, sha in pins.items():
+        if sources is not None and name not in sources:
+            continue
+        path = BASE / "wheels" / name if sources is None else sources[name]
+        if not verify(path, sha):
+            raise ValueError(f"依赖 {name} 缺失或损坏，请重新运行安装程序。")
+        pending.append(f"{path.absolute().as_uri()} --hash=sha256:{sha}")
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PIP_")}
     env["PIP_CONFIG_FILE"] = os.devnull
     pip = [str(PY), "-I", "-m", "pip", "--isolated", "--disable-pip-version-check"]
     flags = ["install", "--no-index", "--no-cache-dir", "--require-hashes", "--only-binary=:all:"]
-    if sources is None:
-        subprocess.run(pip + flags + ["--find-links", str(wheels), "-r", str(lock)],
-                       env=env, check=True)
-    elif pending:
-        # Only feed verified local files to pip. Repair broken same-version installs too.
+    if sources is not None:
+        # Online mode passes only missing or damaged packages.
+        flags += ["--no-deps", "--force-reinstall"]
+    if pending:
         with tempfile.TemporaryDirectory(prefix="scanfolio-pip-") as tmp:
             subset = Path(tmp) / "required.txt"
             subset.write_text("\n".join(pending) + "\n", encoding="utf-8")
-            subprocess.run(pip + flags + ["--no-deps", "--force-reinstall", "-r", str(subset)],
-                           env=env, check=True)
+            subprocess.run(pip + flags + ["-r", str(subset)], env=env, check=True)
     subprocess.run(pip + ["check"], env=env, check=True)
 
 
@@ -180,19 +198,27 @@ def main():
         help="continue automatically after layout without requiring manual review",
     )
     args = ap.parse_args()
-    if sys.version_info[:2] != (3, 14) or sysconfig.get_platform() != "win-amd64":
-        raise ValueError("安装需要 Windows x64 和 Python 3.14 标准版。")
-    if sys.implementation.name != "cpython" or sysconfig.get_config_var(
-        "Py_GIL_DISABLED"
-    ):
-        raise ValueError("请选择标准版 CPython，例如 py -3.14，避免使用 3.14t。")
-    print("Scanfolio 2.1.0 /", sys.version.split()[0], sys.executable, flush=True)
+    current = validate_runtime(
+        f"{sys.version_info.major}.{sys.version_info.minor}", sys.implementation.name,
+        sysconfig.get_platform(), bool(sysconfig.get_config_var("Py_GIL_DISABLED")),
+    )
+    version = venv_version() if PY.is_file() else current
+    pins = locked_requirements(version)
+    print("Scanfolio 2.1.1 / 启动器", sys.version.split()[0], "/ 安装环境 CPython", version, flush=True)
     sources = None
+    if args.check and not (BASE / "online.py").exists():
+        expected = {BASE / "wheels" / n: h for n, h in pins.items()}
+        expected.update({BASE / "weights" / n: h for n, (_, h) in MODELS.items()})
+        bad = [p.name for p, h in expected.items() if not verify(p, h)]
+        if bad:
+            raise ValueError("离线包文件缺失或损坏 " + ", ".join(bad))
+        print(f"离线包校验通过，共 {len(expected)} 项。")
+        return
     if args.online or args.check or args.download_only:
         sys.path.insert(0, str(BASE))
         from online import prepare
         if args.check or args.download_only:
-            prepare(BASE, HOME, MODELS, locked_requirements(), check_only=args.check)
+            prepare(BASE, HOME, MODELS, pins, check_only=args.check)
             return
     if not re.fullmatch("[a-zA-Z0-9_.-]+", args.profile) or args.profile.startswith(
         ("-", ".")
@@ -208,26 +234,15 @@ def main():
             "未找到 DSH。请用 --dsh 指向内置 dsh.cmd 或 dsh，或指定 --engine-only 只安装引擎。"
         )
     if args.online:
-        sources = prepare(BASE, HOME, MODELS, locked_requirements())
+        sources = prepare(BASE, HOME, MODELS, pins)
     for k in ["inbox", "books", "weights"]:
         (HOME / k).mkdir(parents=True, exist_ok=True)
     if not PY.is_file():
         venv.EnvBuilder(with_pip=True).create(HOME / "venv")
-    target = subprocess.check_output(
-        [
-            str(PY),
-            "-I",
-            "-c",
-            "import sys,sysconfig; print(sysconfig.get_platform(),sys.version_info.major,sys.version_info.minor, int(bool(sysconfig.get_config_var('Py_GIL_DISABLED'))))",
-        ],
-        text=True,
-    ).strip()
-    if target != "win-amd64 3 14 0":
-        raise ValueError(
-            f"已有虚拟环境是 {target}，需要 Windows x64 Python 3.14 标准版。请退出程序，备份并重命名 {HOME / 'venv'} 后重试，保留 books 和 inbox。"
-        )
+    if venv_version() != version:
+        raise ValueError("虚拟环境版本发生变化，请重试。")
     print("[1/4] 安装并检查 Python 依赖。", flush=True)
-    install_deps(sources)
+    install_deps(pins, sources)
     print("[2/4] 校验并复制本地模型文件。", flush=True)
     weights(sources)
     print("[3/4] 安装插件文件并自检。", flush=True)

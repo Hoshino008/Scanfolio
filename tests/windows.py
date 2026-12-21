@@ -1,4 +1,4 @@
-"""Run with py -3.14 -I -X utf8 tests/windows.py."""
+"""Run using any supported interpreter, e.g. py -3.11 -I -X utf8 tests/windows.py."""
 import os
 import shutil
 import subprocess
@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory(prefix="sf-regression-") as tmp:
         subprocess.run(cmd, cwd=base, env=env, check=True, stdin=subprocess.DEVNULL)
 
     run(sys.executable, "-I", "-X", "utf8", "setup.py", "--engine-only", "--sample")
+    run(str(python), "-I", "-c", "import sys; assert sys.version_info[:2] == "
+        + repr(sys.version_info[:2]))
     run(str(base / "Manage-Windows.cmd"), "--doctor")
     if shutil.which("node"):
         run("node", "tests/bundle.mjs")

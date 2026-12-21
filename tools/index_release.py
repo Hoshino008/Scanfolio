@@ -8,14 +8,14 @@ import struct
 import sys
 import zipfile
 
-ARCHIVE_SHA = "739ebc8d5c586ddefdf86aafc5badae953bda4a6c40e9e854b5adbbdce96d481"
+ARCHIVE_SHA = "d3cda7453622e84d2b9299599b2ef3f892d2dffd14f88fd8bbdcce5dc4b7ab54"
 
 
 def build(archive):
     entries = {}
     with archive.open("rb") as f, zipfile.ZipFile(archive) as z:
         if hashlib.file_digest(f, "sha256").hexdigest() != ARCHIVE_SHA:
-            raise ValueError("Expected the published 2.1.0 Windows offline ZIP")
+            raise ValueError("Expected the published 2.1.1 Windows offline ZIP")
         for item in z.infolist():
             if not item.filename.startswith(("scanfolio/weights/", "scanfolio/wheels/")):
                 continue
@@ -36,7 +36,7 @@ def build(archive):
                     data["record"] = record
                     data["tree"] = hashlib.sha256("".join(listed).encode()).hexdigest()
             entries[name] = data
-    if len(entries) != 37:
+    if len(entries) != 61:
         raise ValueError("Wrong dependency count")
     return (json.dumps(entries, indent=2) + "\n").encode("ascii")
 

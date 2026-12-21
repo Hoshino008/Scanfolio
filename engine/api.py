@@ -1,6 +1,6 @@
 """Local tool boundary. No model-controlled executable or output path."""
 
-import json, os, re, secrets, sys, subprocess, time
+import json, os, re, secrets, stat, sys, subprocess, time
 from collections import Counter
 from pathlib import Path
 from subprocess import Popen
@@ -10,10 +10,17 @@ sys.path.insert(0, str(HERE))
 HOME = Path(os.environ.get("SCANFOLIO_HOME", Path.home() / ".scanfolio")).absolute()
 INBOX, JOBS = HOME / "inbox", HOME / "books"
 WEIGHTS = HOME / "weights"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 STATES = ("queued", "starting", "layout", "review", "ocr", "embedding",
           "publishing", "ready", "paused", "error")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+
+def is_junction(path):
+    # Windows exposes the junction tag through lstat even on Python 3.11.
+    if os.name != "nt":
+        return False
+    return getattr(path.lstat(), "st_reparse_tag", 0) == stat.IO_REPARSE_TAG_MOUNT_POINT
 
 
 def require(cond, msg):
@@ -63,7 +70,7 @@ def book(job):
         isinstance(job, str) and re.fullmatch("[0-9a-f]{16}", job), "无效的任务编号"
     )
     d = JOBS / job
-    require(d.is_dir() and not d.is_symlink() and not d.is_junction(), "未找到任务")
+    require(d.is_dir() and not d.is_symlink() and not is_junction(d), "未找到任务")
     return d
 
 
@@ -84,7 +91,7 @@ def all_books():
     return [
         d
         for d in sorted(JOBS.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True)
-        if not d.is_symlink() and not d.is_junction()
+        if not d.is_symlink() and not is_junction(d)
         and re.fullmatch("[0-9a-f]{16}", d.name)
         and (d / "status.json").is_file()
     ]

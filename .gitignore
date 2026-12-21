@@ -37,8 +37,9 @@
 !/licenses/AGPL-3.0
 !/licenses/Apache-2.0
 !/licenses/MIT-E5.txt
-!/offline-lock.txt
-!/requirements-win314.txt
+!/wheels-lock.json
+!/requirements-windows.txt
+!/launch.cmd
 !/requirements.txt
 !/setup.py
 !/tests/bundle.mjs

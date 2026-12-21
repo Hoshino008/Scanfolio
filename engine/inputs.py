@@ -5,7 +5,15 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from api import INBOX, require, setting
+from api import INBOX, require, setting, is_junction
+
+
+def reserved(part):
+    if hasattr(os.path, "isreserved"):
+        return os.path.isreserved(part)
+    # Other invalid characters and trailing dots/spaces are rejected by source().
+    stem = part.partition(".")[0].rstrip(" ").upper()
+    return bool(re.fullmatch(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]", stem))
 
 
 def roots():
@@ -25,7 +33,7 @@ def source(name, directories=None):
     require(isinstance(name, str) and name and not re.search(r'[:\x00-\x1f<>"|?*]', name), denied)
     parts = name.replace("\\", "/").split("/")
     require(all(p and (p == "." or not p.endswith((" ", ".")) and
-                       not (os.name == "nt" and os.path.isreserved(p)))
+                       not (os.name == "nt" and reserved(p)))
                 for p in parts), denied)
     key = parts.pop(0) if re.fullmatch(r"@root\d+", parts[0]) else ""
     directories = directories or roots()
@@ -52,7 +60,7 @@ def list_inputs():
         prefix = key + "/" if key else ""
         for folder, dirs, names in os.walk(base, followlinks=False):
             parent = Path(folder)
-            dirs[:] = [n for n in dirs if not (parent / n).is_junction()
+            dirs[:] = [n for n in dirs if not is_junction(parent / n)
                        and not (parent / n).is_symlink()]
             for name in names:
                 if name.lower().endswith(".pdf"):

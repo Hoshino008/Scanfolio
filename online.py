@@ -5,7 +5,6 @@ import csv
 from dataclasses import dataclass
 import hashlib
 import http.client
-from itertools import repeat
 import json
 import os
 from pathlib import Path
@@ -15,10 +14,10 @@ import urllib.parse
 import urllib.request
 import zlib
 
-INDEX_SHA = "8475fb2cc9906384aeeca1e82d2dca6ec38d12d6497e655bcb0c5e42e0f01b6c"
-ARCHIVE = "Scanfolio-2.1.0-Win64-Py314-Offline.zip"
-ARCHIVE_SIZE = 344804347
-GITHUB = "https://github.com/Hoshino008/Scanfolio/releases/download/v2.1.0/" + ARCHIVE
+INDEX_SHA = "33edd9385a31d56ba2b68fe636a5fd5e726e7c08c833465b9455ca1b3d1b70ed"
+ARCHIVE = "Scanfolio-2.1.1-Win64-Py311-314-Offline.zip"
+ARCHIVE_SIZE = 461849297
+GITHUB = "https://github.com/Hoshino008/Scanfolio/releases/download/v2.1.1/" + ARCHIVE
 WHEEL_HOSTS = ("mirrors.tuna.tsinghua.edu.cn/pypi/web", "mirrors.aliyun.com/pypi",
                "files.pythonhosted.org")
 MODEL_HOSTS = ("hf-mirror.com", "huggingface.co")
@@ -89,18 +88,12 @@ def inventory(base, models, lock):
     if hashlib.sha256(data).hexdigest() != INDEX_SHA:
         raise ValueError("在线安装清单不匹配，请重新解压在线安装包。")
     manifest = json.loads(data)
-    pins = {}
-    for line in lock.read_text(encoding="ascii").splitlines():
-        package, sha = line.split(" --hash=sha256:")
-        name, version = package.split("==")
-        prefix = name.replace("-", "_") + "-" + version + "-"
-        filename, = [n for n in manifest if n.startswith(prefix) and n.endswith(".whl")]
-        pins[filename] = ("", sha)
+    pins = {name: ("", sha) for name, sha in lock.items()}
     pins.update(models)
-    if set(pins) != set(manifest):
+    if not pins.keys() <= manifest.keys():
         raise ValueError("依赖清单与版本不符")
     return [Item(name, pins[name][1], model=pins[name][0], **row)
-            for name, row in manifest.items()]
+            for name, row in manifest.items() if name in pins]
 
 
 def plan(base, home, items):
@@ -233,7 +226,7 @@ def prepare(base, home, models, lock, check_only=False):
         archive = folder / ARCHIVE
         if not missing or not archive.is_file() or archive.stat().st_size != ARCHIVE_SIZE:
             continue
-        if digest(archive).hexdigest() != "739ebc8d5c586ddefdf86aafc5badae953bda4a6c40e9e854b5adbbdce96d481":
+        if digest(archive).hexdigest() != "d3cda7453622e84d2b9299599b2ef3f892d2dffd14f88fd8bbdcce5dc4b7ab54":
             continue
         print("发现已校验的同版离线安装包。", flush=True)
         with archive.open("rb") as f:
@@ -256,7 +249,10 @@ def prepare(base, home, models, lock, check_only=False):
             print(f"GitHub 下载失败，转用镜像。原因为 {exc}", flush=True)
             pending = [item for item in group if item.name not in sources]
             with ThreadPoolExecutor(max_workers=4) as workers:
-                results = workers.map(fallback, pending, repeat(cache), buffersize=4)
-                for item, path in zip(pending, results):
-                    sources[item.name] = path
+                # Bounded batches also work on versions without Executor.map(buffersize).
+                for start in range(0, len(pending), 4):
+                    batch = pending[start:start + 4]
+                    results = [workers.submit(fallback, item, cache) for item in batch]
+                    for item, future in zip(batch, results):
+                        sources[item.name] = future.result()
     return sources

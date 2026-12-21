@@ -136,7 +136,7 @@ with library("sf-win21-") as tmp:
     configure()
     doctor = call("doctor")
     providers = doctor["provider"]
-    assert doctor["version"] == "2.1.0" and "languages" in doctor["tesseract"]
+    assert doctor["version"] == "2.1.1" and "languages" in doctor["tesseract"]
     if "DmlExecutionProvider" not in providers["available"]:
         assert len(providers["warnings"]) == 2
         assert all(p == ["CPUExecutionProvider"] for p in providers["effective"].values())
@@ -173,11 +173,13 @@ with library("sf-win21-") as tmp:
     denied(lambda: call("prepare", files=names, ocr_lang="rus+../../system"))
     denied(lambda: call("list", state="invalid"))
     if os.name == "nt":
+        for reserved in ("CON.pdf", "nul.pdf", "com1.data.pdf", "LPT².pdf", "conout$.pdf"):
+            denied(lambda: api.source(reserved), "越权")
         junction = external / "outside"
         subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                         "New-Item -ItemType Junction -Path $env:SCANFOLIO_HOME\\external\\outside "
                         "-Target $env:SCANFOLIO_HOME\\inbox | Out-Null"], check=True)
-        assert junction.is_junction()
+        assert api.is_junction(junction)
         denied(lambda: api.source("@root1/outside/raster.pdf"), "越权")
         assert call("list")["file_count"] == 2
         junction.rmdir()

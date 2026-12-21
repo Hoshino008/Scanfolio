@@ -5,7 +5,7 @@
 - PP-DocLayoutV3 来自 PaddlePaddle，ONNX 转换由 alex-dinh 提供。许可见 licenses/Apache-2.0。https://huggingface.co/alex-dinh/PP-DocLayoutV3-ONNX
 - multilingual-e5-small 来自 intfloat，ONNX 量化版和分词器由 Xenova 提供。许可见 licenses/MIT-E5.txt。https://huggingface.co/intfloat/multilingual-e5-small 和 https://huggingface.co/Xenova/multilingual-e5-small
 - 模型精确版本与原始文件地址见 README.md，摘要见 setup.py。
-- wheels 目录包含来自 PyPI 的原始发行包，许可和作者信息保留在各自的 .dist-info 目录。下表给出对应发行页，支持从源文件区域获取源码。PyMuPDF 的 AGPL 文本附在 licenses/AGPL-3.0，项目源代码 https://github.com/pymupdf/PyMuPDF/tree/1.28.2 和 https://mupdf.com/releases/ 。
+- 离线包的 wheels 目录包含来自 PyPI 的原始发行包，许可和作者信息保留在各自的 .dist-info 目录。`wheels-lock.json` 列出通用和 CPython 3.11–3.14 各版本的文件名及 SHA-256。下表给出对应发行页，支持从源文件区域获取源码。PyMuPDF 的 AGPL 文本附在 licenses/AGPL-3.0，项目源代码 https://github.com/pymupdf/PyMuPDF/tree/1.28.2 和 https://mupdf.com/releases/ 。
  
 - https://pypi.org/project/anyio/4.16.0/#files
 - https://pypi.org/project/certifi/2026.11.20/#files

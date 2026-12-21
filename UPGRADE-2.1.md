@@ -1,10 +1,16 @@
-# Scanfolio 2.1.0 升级与只读查书
+# Scanfolio 2.1.1 升级与只读查书
+
+## 2.1.1 的 Python 版本选择
+
+Windows x64 支持标准版 CPython 3.11 至 3.14。已有的 2.1.0 书库不需要重新向量化。更新前请退出 Harness，保留原虚拟环境使用的 Python。安装器会核实已有环境，在下载前选好对应的依赖版本。
+
+如果原 Python 已卸载或确实需要更换版本，请先备份并重命名 `.scanfolio` 下的 `venv` 子目录，保留 `books`、`inbox`、`weights` 和 `settings.json`。用目标版本运行 `py -3.12 -I -X utf8 setup.py --online --profile desktop --sample`，将 `-3.12` 换成需要的版本。使用离线包时去掉 `--online`。确认自检通过、旧书可正常检索后再处理旧虚拟环境。
 
 ## 先确认校对模式
 
 默认保留人工校对。升级沿用原有设置。**如果原来的 auto_index 已为 true，新任务将自动建库到 ready。** 数学教材建议先保留 false，重点核对行内公式、目录和竖排。工具不接受修改开关、白名单、备份目的地或提交校对内容的参数。
 
-Windows 用户请先等已有任务结束，退出 Harness（包括托盘），完整解压后运行 `Install-Online.cmd`（在线版）或 `Install-Windows.cmd`（离线版）。保留原来的 .scanfolio、inbox 和 books。安装后运行 `Manage-Windows.cmd` 的菜单 5，或在 PowerShell 运行 `.\Manage-Windows.cmd --doctor`。重新启动 Harness 并新建会话，检查 scan_doctor 返回 2.1.0、scan_queue_status 可调用。菜单检查能发现配置未登记、目录不一致，实际加载仍须在宿主会话确认。
+Windows 用户请先等已有任务结束，退出 Harness（包括托盘），完整解压后运行 `Install-Online.cmd`（在线版）或 `Install-Windows.cmd`（离线版）。保留原来的 .scanfolio、inbox 和 books。安装后运行 `Manage-Windows.cmd` 的菜单 5，或在 PowerShell 运行 `.\Manage-Windows.cmd --doctor`。重新启动 Harness 并新建会话，检查 scan_doctor 返回 2.1.1、scan_queue_status 可调用。菜单检查能发现配置未登记、目录不一致，实际加载仍须在宿主会话确认。
 
 原有 13 个工具继续使用。新工具 scan_queue_status 和更多可选参数无需迁移旧书。旧任务缺失文字模式时继续按原 OCR 流程恢复。重新提交已完成的同一份输入可能复用旧书，需要重新提取文字层时可为指定书使用 fresh=true。新任务的语言和提取模式参与复用判定。未校对的自动成品不会在人工模式下当作校对成品复用。
 

@@ -1,6 +1,6 @@
 """Generate a portable reader and optional, user-configured NAS snapshots."""
 
-from api import HERE, load, require, setting
+from api import is_junction, HERE, load, require, setting
 from pathlib import Path
 import hashlib, json, os, re, secrets, zipfile
 
@@ -52,7 +52,7 @@ def backup(d):
     ]
     for folder in ["images", "formulas", "previews"]:
         base = d / folder
-        require(not base.is_symlink() and not base.is_junction(), "不允许备份外部链接")
+        require(not base.is_symlink() and not is_junction(base), "不允许备份外部链接")
         names.extend(
             p.relative_to(d).as_posix()
             for p in sorted(base.iterdir())

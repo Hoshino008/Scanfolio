@@ -1,6 +1,6 @@
 {
   "name": "dsh-scanfolio",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "扫描书库 | 本地 PDF 去重、图式分离、正文向量检索",
   "type": "module",
   "main": "./index.js",

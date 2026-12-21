@@ -1,8 +1,10 @@
-# 在 Windows 上验证 Scanfolio 2.1.0
+# 在 Windows 上验证 Scanfolio 2.1.1
+
+选择本机已安装的标准版 CPython。下方以 3.14 为例，验证其他版本时相应改为 `-3.11`、`-3.12` 或 `-3.13`。Windows 启动脚本会优先复用已有虚拟环境。若要验证首次安装，请使用临时的 `SCANFOLIO_HOME`。
 
 ## 在线安装器
 
-在在线版或包含 `online.py` 的源码目录运行以下命令。第一条使用临时文件和模拟响应，覆盖清单校验、缓存复用、损坏检测、区间下载、中断切换和校验失败。第二条只读检查本机环境。两者都不会访问外部服务器。
+在在线版或包含 `online.py` 的源码目录运行以下命令。第一条使用临时文件和模拟响应，覆盖全部四套依赖选择、平台和版本限制、清单校验、缓存复用、损坏检测、区间下载、中断切换和校验失败。第二条只读检查本机环境。两者都不会访问外部服务器。
 
 ```powershell
 py -3.14 -I -B -X utf8 tests\online_installer.py -v
@@ -13,11 +15,12 @@ py -3.14 -I -B -X utf8 tests\online_installer.py -v
 
 ## 完整引擎回归
 
-使用 Windows x64、标准版 CPython 3.14 和完整解压的离线安装包。要同时验证 Harness 的工具注册和进程通信，请安装 Node.js 并确保命令行能找到 `node`。
+使用 Windows x64、标准版 CPython 3.11–3.14 和完整解压的离线安装包。要同时验证 Harness 的工具注册和进程通信，请安装 Node.js 并确保命令行能找到 `node`。
 
-在含有 `setup.py`、`weights` 和 `wheels` 的目录运行以下命令。
+在含有 `setup.py`、`weights` 和 `wheels` 的离线目录运行以下命令。第一条只检查当前版本所需的包和模型，第二条建立临时环境执行完整回归。
 
 ```powershell
+.\Install-Windows.cmd --check
 py -3.14 -I -X utf8 tests\windows.py
 ```
 
