@@ -50,3 +50,9 @@
 !/tests/recovery.py
 !/tests/v21.py
 !/tests/windows.py
+
+!/engine/documents.py
+!/engine/revisions.py
+!/tests/test_v22.py
+!/tests/regressions.py
+!/UPGRADE-2.2.md

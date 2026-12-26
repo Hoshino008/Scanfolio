@@ -1,19 +1,44 @@
-"""Resolve only local, administrator-configured input namespaces and OCR languages."""
+"""Resolve only local, administrator-configured input namespaces, formats and OCR languages."""
 import os
 import re
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
-from api import INBOX, require, setting, is_junction
+from api import INBOX, require, setting
+
+PDF_EXTS = frozenset({".pdf"})
+IMAGE_EXTS = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"})
+TEXT_DOC_EXTS = frozenset({".md", ".markdown", ".txt", ".html", ".htm", ".jsonl"})
+SUPPORTED_EXTS = PDF_EXTS | IMAGE_EXTS | TEXT_DOC_EXTS
+
+
+def is_junction(path):
+    if os.name != "nt":
+        return False
+    try:
+        return getattr(path.lstat(), "st_reparse_tag", 0) == stat.IO_REPARSE_TAG_MOUNT_POINT
+    except OSError:
+        return False
 
 
 def reserved(part):
     if hasattr(os.path, "isreserved"):
         return os.path.isreserved(part)
-    # Other invalid characters and trailing dots/spaces are rejected by source().
     stem = part.partition(".")[0].rstrip(" ").upper()
     return bool(re.fullmatch(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]", stem))
+
+
+def input_kind(path):
+    suffix = Path(path).suffix.lower()
+    if suffix in PDF_EXTS:
+        return "pdf"
+    if suffix in IMAGE_EXTS:
+        return "image"
+    if suffix in TEXT_DOC_EXTS:
+        return "text_doc"
+    return None
 
 
 def roots():
@@ -41,11 +66,12 @@ def source(name, directories=None):
     root = directories[key].resolve()
     path = root.joinpath(*parts)
     suffix = path.suffix.lower()
-    if suffix != ".pdf":
+    if suffix not in SUPPORTED_EXTS:
         tip = "，可先在本机用 DjVuLibre 的 ddjvu 转为 PDF" if suffix in (".djvu", ".djv") else ""
-        raise ValueError(f"不支持的文件格式，仅支持 .pdf，收到 {suffix or '无扩展名'}{tip}")
+        allowed = ", ".join(sorted(SUPPORTED_EXTS))
+        raise ValueError(f"不支持的文件格式，支持 {allowed}，收到 {suffix or '无扩展名'}{tip}")
     target = path.resolve()
-    require(target.is_relative_to(root) and target.suffix.lower() == ".pdf", denied)
+    require(target.is_relative_to(root) and target.suffix.lower() in SUPPORTED_EXTS, denied)
     require(target.is_file(), f"文件不存在或目录不可用：{name}")
     return target
 
@@ -63,7 +89,7 @@ def list_inputs():
             dirs[:] = [n for n in dirs if not is_junction(parent / n)
                        and not (parent / n).is_symlink()]
             for name in names:
-                if name.lower().endswith(".pdf"):
+                if Path(name).suffix.lower() in SUPPORTED_EXTS:
                     path = parent / name
                     relative = prefix + path.relative_to(base).as_posix()
                     try:

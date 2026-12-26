@@ -64,7 +64,7 @@ with library("sf-test-") as tmp:
     original = f.read_bytes()
     f.write_bytes(original + b"\n%changed")
     call("resume", job=j)
-    assert "PDF" in wait(j, ["error"], True)["message"]
+    assert "源文档已改变" in wait(j, ["error"], True)["message"]
     f.write_bytes(original)
     call("resume", job=j)
     st = wait(j, ["ready"], True)

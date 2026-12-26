@@ -148,8 +148,9 @@ function go(k){
  i=k;const p=pages[i]
  $('nav').classList.remove('open')
  $('title').textContent=p.source;document.title=p.source+' · Scanfolio'
- $('position').textContent='原第 '+p.original+' 页'
+ $('position').textContent=(p.source_kind==='image'?'图片 · ':p.source_kind==='text_doc'?'文档 · ':'')+'原第 '+p.original+' 页'
  $('verified').textContent=doc.reviewed?'已校对 · 本地阅读':'自动分区 · 本地阅读'
+ $('pdf').hidden=doc.has_pdf===false
  $('pdf').href='ordered.pdf#page='+(i+1)
  $('star').classList.toggle('marked',marks.has(i));$('star').textContent=marks.has(i)?'★ 已标记':'☆ 书签'
  $('scan').src=p.preview;$('scan').style.aspectRatio=p.size[0]+'/'+p.size[1]

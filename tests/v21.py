@@ -136,7 +136,7 @@ with library("sf-win21-") as tmp:
     configure()
     doctor = call("doctor")
     providers = doctor["provider"]
-    assert doctor["version"] == "2.1.1" and "languages" in doctor["tesseract"]
+    assert doctor["version"] == "2.2.1" and "languages" in doctor["tesseract"]
     if "DmlExecutionProvider" not in providers["available"]:
         assert len(providers["warnings"]) == 2
         assert all(p == ["CPUExecutionProvider"] for p in providers["effective"].values())

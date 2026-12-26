@@ -23,6 +23,6 @@ with tempfile.TemporaryDirectory(prefix="sf-regression-") as tmp:
         run("node", "tests/bundle.mjs")
     else:
         print("SKIP Node bridge test (Node.js unavailable)")
-    for script in ["demo.py", "recovery.py", "v21.py"]:
+    for script in ["demo.py", "recovery.py", "v21.py", "test_v22.py", "regressions.py"]:
         run(str(python), "-I", "-B", "-X", "utf8", "tests/" + script)
 print("PASS Windows isolated regression")

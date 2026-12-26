@@ -204,7 +204,7 @@ def main():
     )
     version = venv_version() if PY.is_file() else current
     pins = locked_requirements(version)
-    print("Scanfolio 2.1.1 / 启动器", sys.version.split()[0], "/ 安装环境 CPython", version, flush=True)
+    print("Scanfolio 2.2.1 / 启动器", sys.version.split()[0], "/ 安装环境 CPython", version, flush=True)
     sources = None
     if args.check and not (BASE / "online.py").exists():
         expected = {BASE / "wheels" / n: h for n, h in pins.items()}
@@ -254,7 +254,8 @@ def main():
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "node_modules"),
         )
     (HOME / "tests").mkdir(exist_ok=True)
-    shutil.copyfile(BASE / "tests/check.py", HOME / "tests/check.py")
+    for script in ("check.py", "test_v22.py", "regressions.py"):
+        shutil.copyfile(BASE / "tests" / script, HOME / "tests" / script)
     settings = HOME / "settings.json"
     data = (
         json.loads(settings.read_text(encoding="utf-8-sig"))

@@ -65,7 +65,7 @@ def detector():
     return session("layout.onnx")
 
 
-def detect(im, *, first_page=False):
+def detect(im, *, first_page=False, code_as_text=True, table_as_text=True, image_input=False):
     w, h = im.size
     small = im.resize((800, 800), Image.Resampling.BICUBIC)
     x = np.asarray(small, np.float32).transpose(2, 0, 1)[None] / 255
@@ -85,20 +85,38 @@ def detect(im, *, first_page=False):
     contents = [r[2:6] for r in raw if r[0] == 4 and r[1] >= 0.4]
     equations = [r[2:6] for r in raw if r[0] == 15 and r[1] >= 0.2]
     for cls, score, x1, y1, x2, y2, order in sorted(raw, key=lambda r: r[6]):
-        # PP-DocLayoutV3: display, number and inline formula; conservative graphics handling.
+        subtype = None
+        # PP-DocLayoutV3:
+        # 1=algorithm, 21=table, 5=display_formula, 11=formula_number, 15=inline_formula
         if cls in (5, 11, 15):
             kind = "formula"
+        elif cls == 1 and code_as_text:
+            kind = "text"
+            subtype = "code"
+        elif cls == 21 and table_as_text:
+            kind = "text"
+            subtype = "table"
         elif cls in (1, 3, 9, 13, 14, 20, 21):
             kind = "image"
         elif cls in (0, 2, 4, 6, 7, 10, 17, 18, 19, 22, 23, 24):
             kind = "text"
         else:  # ignore running headers, footers and page numbers
             continue
-        threshold = 0.4 if kind == "text" else 0.20
+        # Ignore ultra-thin decorative divider lines misclassified as header_image (cls 13)
+        bw, bh = x2 - x1, y2 - y1
+        if cls == 13 and (bw < 14 or bh < 14 or max(bw, bh) / max(1.0, min(bw, bh)) > 25):
+            continue
+        if kind == "text":
+            threshold = 0.32 if subtype in ("code", "table") else 0.4
+        elif cls == 15:
+            # Raise inline_formula threshold so C/code operators aren't falsely masked
+            threshold = 0.38
+        else:
+            threshold = 0.20
         if cls == 6 and (x1, y1, x2, y2) in headers:
             threshold = 0.18
         # Protect adjacent, aligned rows of a contents-page equation column.
-        if (cls == 15 and 0.065 <= score < 0.2
+        if (cls == 15 and 0.065 <= score < threshold
                 and any(l <= x1 < x2 <= r and t <= y1 < y2 <= b for l, t, r, b in contents)
                 and any(abs(l - x1) < w * 0.008 and abs(t - y1) < 2.5 * (y2 - y1)
                         and abs(t - y1) > 0.6 * (y2 - y1) for l, t, r, b in equations)):
@@ -114,9 +132,42 @@ def detect(im, *, first_page=False):
         ]
         if box[0] >= box[2] or box[1] >= box[3]:
             continue
-        result.append(
-            dict(kind=kind, box=box, score=round(float(score), 3), label=int(cls))
-        )
+        entry = dict(kind=kind, box=box, score=round(float(score), 3), label=int(cls))
+        if subtype:
+            entry["subtype"] = subtype
+        result.append(entry)
+    # Deduplicate heavily overlapping image boxes of the same region (e.g. cls 3 + cls 14)
+    deduped = []
+    for b in result:
+        if b["kind"] == "image":
+            x0, y0, x1, y1 = b["box"]
+            area = max(1, (x1 - x0) * (y1 - y0))
+            dup = False
+            for prev in deduped:
+                if prev["kind"] != "image":
+                    continue
+                px0, py0, px1, py1 = prev["box"]
+                ix = max(0, min(x1, px1) - max(x0, px0))
+                iy = max(0, min(y1, py1) - max(y0, py0))
+                inter = ix * iy
+                union = area + max(1, (px1 - px0) * (py1 - py0)) - inter
+                if union > 0 and inter / union >= 0.75:
+                    if b["score"] > prev["score"]:
+                        prev.update(b)
+                    dup = True
+                    break
+            if dup:
+                continue
+        deduped.append(b)
+    result = deduped
+    # Multimodal image inputs: if no regions or no image region on a pure visual image,
+    # ensure the full image is preserved cleanly as an asset (non-masking so fallback OCR can run).
+    if image_input:
+        has_text = any(b["kind"] == "text" for b in result)
+        has_image = any(b["kind"] == "image" for b in result)
+        if not result or (not has_text and not has_image):
+            result.append(dict(kind="image", box=[0, 0, w, h], score=1.0, label=14,
+                               full_image=True, non_masking=True))
     return result
 
 
@@ -171,9 +222,12 @@ def recognize_with_score(im, lang):
 
 def masked_text(im, blocks, ocr=None, *, lang="zh_en", native=None):
     # Apply EVERY exclusion before any OCR, even when boxes overlap or are nested.
+    # Full-page non-masking image records (e.g. pure screenshots/photos) do not mask text.
     white = None
     for i, b in enumerate(blocks):
         if b["kind"] != "text":
+            continue
+        if b.get("method") == "direct_text" and b.get("text"):
             continue
         if native and i in native:
             b.update(text=native[i], method="text_layer")
@@ -181,7 +235,7 @@ def masked_text(im, blocks, ocr=None, *, lang="zh_en", native=None):
         if white is None:
             white = im.copy()
             for area in blocks:
-                if area["kind"] != "text":
+                if area["kind"] != "text" and not area.get("non_masking"):
                     white.paste((255, 255, 255), tuple(area["box"]))
         patch = white.crop(b["box"])
         b.update(text="", method="empty")

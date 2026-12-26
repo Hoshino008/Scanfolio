@@ -21,7 +21,7 @@ hr{border:0;border-top:1px solid #e2eae6;margin:16px 0}.pages button,.blocks but
 </style>
 <header><strong>Scanfolio</strong><span>扫描页校对</span><span id="count"></span><button id="draft">保存草稿</button><button id="save">导出校对结果</button></header>
 <main>
-<aside class="left"><h3>书页顺序</h3><p id="stats"></p><div class="row"><button id="up">前移</button><button id="down">后移</button><button id="remove">略过</button></div><hr><div class="pages" id="pages"></div></aside>
+<aside class="left"><h3>书页顺序</h3><p id="stats"></p><div class="row"><button id="up">前移</button><button id="down">后移</button><button id="remove">略过</button></div><div class="row" style="margin-top:6px"><button id="onlyRisk">仅看风险页</button><button id="confirmClean">确认无告警页</button></div><hr><div class="pages" id="pages"></div></aside>
 <section><nav><button id="prev">上一页</button><span id="source"></span><button id="next">下一页</button><button id="view">看原图</button></nav>
 <canvas id="sheet"></canvas></section>
 <aside><h3>区域与阅读顺序</h3><p>仅绿色区域识别文字。橙色公式和蓝色图片会先遮白，重叠时也受保护。检查行内公式，漏框可直接拖画。</p>
@@ -42,7 +42,7 @@ hr{border:0;border-top:1px solid #e2eae6;margin:16px 0}.pages button,.blocks but
 'use strict';
 const $=s=>document.getElementById(s),data=JSON.parse($('data').textContent),canvas=$('sheet'),g=canvas.getContext('2d')
 const labels={select:'选框',formula:'公式',image:'图片',text:'正文'},colors={text:'#087b55',formula:'#c36213',image:'#2864bc'}
-let pages=structuredClone(data.pages),i=0,sel=-1,mode='select',raw=false,im=null,start=null,drag=null
+let pages=structuredClone(data.pages),i=0,sel=-1,mode='select',raw=false,riskOnly=false,im=null,start=null,drag=null
 const cur=()=>pages[i], tell=s=>$('msg').textContent=s
 function btn(parent,text,run,active=false,kind=''){
  const b=document.createElement('button');b.textContent=text;b.onclick=run
@@ -76,8 +76,10 @@ function render(){
  $('source').textContent=p.source+' · 原第 '+p.original+' 页'
  $('remove').textContent=p.omit?'恢复':'略过';$('view').textContent=raw?'显示区域':'看原图'
  $('mark').disabled=!!p.omit;$('prev').disabled=$('up').disabled=i===0;$('next').disabled=$('down').disabled=i===pages.length-1
+ $('onlyRisk').classList.toggle('active',riskOnly)
  $('pages').replaceChildren()
  pages.forEach((v,n)=>{
+  if(riskOnly&&!(v.warnings&&v.warnings.length))return
   const b=btn('pages',(n+1)+'  /  原 '+v.original+' 页  '+(v.omit?'略过':v.confirmed?'✓':'·'),()=>go(n),i===n)
   if(v.omit)b.classList.add('omit')
   if(v.warnings?.length)b.textContent+=' ⚠'
@@ -107,9 +109,11 @@ $('view').onclick=()=>{raw=!raw;render()}
 $('del').onclick=()=>{if(sel>=0){cur().blocks.splice(sel,1);sel=-1;edited()}}
 $('change').onclick=()=>{if(sel>=0){const b=cur().blocks[sel];b.kind=$('kind').value;delete b.score;edited()}}
 $('labels').oninput=()=>{cur().labels=$('labels').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);edited()}
+$('onlyRisk').onclick=()=>{riskOnly=!riskOnly;if(riskOnly){const first=pages.findIndex(x=>x.warnings&&x.warnings.length);if(first>=0)go(first);else render()}else render()}
+$('confirmClean').onclick=()=>{let c=0;pages.forEach(p=>{if(!p.omit&&!(p.warnings&&p.warnings.length)&&!p.confirmed){p.confirmed=true;c++}});render();tell(c?'已批量确认 '+c+' 页无告警页面，请重点复核带 ⚠ 页面。':'没有待确认的无告警页。')}
 function labelsValid(p){
  const list=p.labels||[]
- return Array.isArray(list)&&list.length<=20&&list.every(s=>typeof s==='string'&&/^(?:[A-Za-z]{2,12}|(?:Theorem|Definition|Lemma|定理|定义|引理)\s*\d+(?:\.\d+){0,4}|\(\d+(?:\.\d+){0,4}\))$/i.test(s))
+ return Array.isArray(list)&&list.length<=20&&list.every(s=>typeof s==='string'&&s.trim().length>=1&&s.trim().length<=60&&!s.includes('\n'))
 }
 $('reset').onclick=()=>{cur().blocks=structuredClone(data.pages.find(p=>p.id===cur().id).blocks);cur().labels=[];$('labels').value='';sel=-1;edited()}
 $('mark').onclick=()=>{if(!labelsValid(cur()))return tell('每页最多 20 项，支持英文短术语、定理 2.3、Theorem 2.3、(3.12) 等编号。')

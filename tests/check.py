@@ -39,7 +39,7 @@ assert (
     list(passages(dict(blocks=blocks, source="sample", original=2), 1))[0]["text"]
     == "测试正文"
 )
-for bad in ["../example.pdf", "/tmp/bad.pdf", "C:\\test.pdf", "bad.txt"]:
+for bad in ["../example.pdf", "/tmp/bad.pdf", "C:\\test.pdf", "bad.exe"]:
     try:
         run("scan_prepare", dict(files=[bad]))
     except ValueError:

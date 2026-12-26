@@ -1,7 +1,7 @@
 {
   "name": "dsh-scanfolio",
-  "version": "2.1.1",
-  "description": "扫描书库 | 本地 PDF 去重、图式分离、正文向量检索",
+  "version": "2.2.1",
+  "description": "多模态知识库 | 本地 PDF、图片与文本直通向量检索、图式分离与覆盖诊断",
   "type": "module",
   "main": "./index.js",
   "files": ["index.js", "cordis.patch.yml"],

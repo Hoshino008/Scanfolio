@@ -2,7 +2,7 @@
 setlocal DisableDelayedExpansion
 chcp 65001 >nul
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
-echo Scanfolio 2.1.1 - Windows x64 / CPython 3.11-3.14
+echo Scanfolio 2.2.1 - Windows x64 / CPython 3.11-3.14
 if not exist "setup.py" goto incomplete
 if not exist "wheels-lock.json" goto incomplete
 if /i "%~1"=="online" goto online

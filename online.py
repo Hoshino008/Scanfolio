@@ -14,10 +14,10 @@ import urllib.parse
 import urllib.request
 import zlib
 
-INDEX_SHA = "33edd9385a31d56ba2b68fe636a5fd5e726e7c08c833465b9455ca1b3d1b70ed"
-ARCHIVE = "Scanfolio-2.1.1-Win64-Py311-314-Offline.zip"
-ARCHIVE_SIZE = 461849297
-GITHUB = "https://github.com/Hoshino008/Scanfolio/releases/download/v2.1.1/" + ARCHIVE
+INDEX_SHA = "fa7b88de434321521da5bc8b9ff17f5adb54bf8eceae7c492707222a47d258de"
+ARCHIVE = "Scanfolio-2.2.1-Win64-Py311-314-Offline.zip"
+ARCHIVE_SIZE = 461866614
+GITHUB = "https://github.com/Hoshino008/Scanfolio/releases/download/v2.2.1/" + ARCHIVE
 WHEEL_HOSTS = ("mirrors.tuna.tsinghua.edu.cn/pypi/web", "mirrors.aliyun.com/pypi",
                "files.pythonhosted.org")
 MODEL_HOSTS = ("hf-mirror.com", "huggingface.co")
@@ -226,7 +226,7 @@ def prepare(base, home, models, lock, check_only=False):
         archive = folder / ARCHIVE
         if not missing or not archive.is_file() or archive.stat().st_size != ARCHIVE_SIZE:
             continue
-        if digest(archive).hexdigest() != "d3cda7453622e84d2b9299599b2ef3f892d2dffd14f88fd8bbdcce5dc4b7ab54":
+        if digest(archive).hexdigest() != "1d644288f03b2fc145b3df65c1699c9bd52499c4bd8946bcfe1ce07fd44c0813":
             continue
         print("发现已校验的同版离线安装包。", flush=True)
         with archive.open("rb") as f:

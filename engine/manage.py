@@ -5,6 +5,7 @@ import json, os, subprocess, sys
 
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 from api import (
+    READY_STATES,
     INBOX,
     HOME,
     book,
@@ -82,7 +83,7 @@ def main():
     while True:
         try:
             print(
-                "\nScanfolio 2.1    1 收件箱   2 阅读与校对   3 导入校对结果   4 设置备份目录"
+                "\nScanfolio 2.2.1    1 收件箱   2 阅读与校对   3 导入校对结果   4 设置备份目录"
                 "\n                 5 诊断与自检   6 添加只读书库目录   0 退出"
             )
             cmd = input("输入编号 > ").strip()
@@ -94,11 +95,11 @@ def main():
                 entries = []
                 for d in all_books():
                     st = load(d / "status.json")
-                    if st["state"] in ("review", "ready"):
+                    if st["state"] in ("review", *READY_STATES):
                         entries.append(d)
                         print(
                             len(entries),
-                            "校对" if st["state"] == "review" else "阅读",
+                            {"review": "校对", "ready_with_gaps": "阅读（有缺页风险）"}.get(st["state"], "阅读"),
                             load(d / "request.json")["files"][0],
                             d.name,
                         )
@@ -128,11 +129,11 @@ def main():
                     cfg = setting()
                     cfg["backup_dir"] = str(Path(dest).absolute())
                     save(HOME / "settings.json", cfg)
-                    print("已保存目录。只有调用 scan_backup 时才会写入。")
+                    print("已保存目录。备份和便携导出会写入此目录。")
             elif cmd == "5":
                 diagnose()
             elif cmd == "6":
-                dest = pick("选择允许插件读取 PDF 的书库目录")
+                dest = pick("选择允许插件读取 PDF、图片和文本文档的目录")
                 if dest:
                     cfg = setting()
                     roots = cfg.setdefault("allowed_roots", [])

@@ -1,4 +1,4 @@
-# 在 Windows 上验证 Scanfolio 2.1.1
+# 在 Windows 上验证 Scanfolio 2.2.1
 
 选择本机已安装的标准版 CPython。下方以 3.14 为例，验证其他版本时相应改为 `-3.11`、`-3.12` 或 `-3.13`。Windows 启动脚本会优先复用已有虚拟环境。若要验证首次安装，请使用临时的 `SCANFOLIO_HOME`。
 
@@ -29,10 +29,12 @@ py -3.14 -I -X utf8 tests\windows.py
 | 测试 | 检查项目 |
 | --- | --- |
 | `tests/check.py` | 模型初始化、遮罩、向量维数、路径边界 |
-| `tests/bundle.mjs` | 模拟宿主注册 14 个工具，使用真实 Python 子进程核对版本、队列、过滤和异常返回 |
+| `tests/bundle.mjs` | 模拟宿主注册 18 个工具，使用真实 Python 子进程核对版本、队列、过滤和异常返回 |
 | `tests/demo.py` | 用自制的三页扫描样本验证重复页去除、校对、图式裁片、书页重排、标签与搜索 |
 | `tests/recovery.py` | 中断恢复、缓存复用、批处理和备份校验 |
 | `tests/v21.py` | 文字层、OCR 回退、目录限制、自动流程、告警和只读接口 |
+| `tests/test_v22.py` | 混合格式、直通 PDF、图片 OCR、代码检索、标签、局部重跑和便携包 |
+| `tests/regressions.py` | 旧表迁移、短题隔离、校对保留、故障回滚、源文件校验、覆盖率与无 PDF 导出 |
 
 最后一行应为 `PASS Windows isolated regression`。如果看到 `SKIP Node bridge test`，说明没有运行 Node.js 桥接测试。
 

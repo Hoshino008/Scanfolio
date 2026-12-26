@@ -8,14 +8,14 @@ import struct
 import sys
 import zipfile
 
-ARCHIVE_SHA = "d3cda7453622e84d2b9299599b2ef3f892d2dffd14f88fd8bbdcce5dc4b7ab54"
+ARCHIVE_SHA = "1d644288f03b2fc145b3df65c1699c9bd52499c4bd8946bcfe1ce07fd44c0813"
 
 
 def build(archive):
     entries = {}
     with archive.open("rb") as f, zipfile.ZipFile(archive) as z:
         if hashlib.file_digest(f, "sha256").hexdigest() != ARCHIVE_SHA:
-            raise ValueError("Expected the published 2.1.1 Windows offline ZIP")
+            raise ValueError("Expected the published 2.2.1 Windows offline ZIP")
         for item in z.infolist():
             if not item.filename.startswith(("scanfolio/weights/", "scanfolio/wheels/")):
                 continue
